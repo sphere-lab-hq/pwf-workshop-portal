@@ -15,7 +15,10 @@ const RUBRIC = [
   { id: "preparation", label: "Foundational preparation for their stage of study", weight: 30, low: "Little relevant foundation for their stage", high: "Strong foundation for their stage. Do not reward MATLAB, HYDRUS, lab access or publications" },
   { id: "plan", label: "Plan to apply or share the training", weight: 30, low: "No concrete plan", high: "Concrete, feasible plan with a clear audience or use" }
 ];
-const DISAGREE = 20;      // points out of 100 between reviewers that trigger a discussion flag
+const LEVELS = ["Undergraduate, 100 Level", "Undergraduate, 200 Level", "Undergraduate, 300 Level",
+  "Undergraduate, 400 Level (not final year)", "Undergraduate, 400 Level (final year)",
+  "Undergraduate, 500 Level (not final year)", "Undergraduate, 500 Level (final year)",
+  "Master's student", "PhD student", "PhD holder (Dr.)"];
 const MIN_FOR_ADJUST = 5; // reviews needed before a reviewer's strictness is estimated
 const MAX_FILE = 25 * 1024 * 1024, CHUNK = 900 * 1024;
 const STATUSES = { "": "Undecided", selected: "Selected", reserve: "Reserve list", declined: "Not selected" };
@@ -143,7 +146,7 @@ if (configured) {
 function facts() {
   return h("dl", { class: "facts" },
     ...[["Dates", "August 2–6, 2027"], ["Place", "Obafemi Awolowo University, Ile-Ife, Nigeria (proposed host)"],
-      ["For", "Final-year undergraduates and master's students at Nigerian universities"], ["Places", "30"],
+      ["For", "Priority to final-year undergraduates and master's students at Nigerian universities. Other undergraduates, PhD students and PhD holders may also apply."], ["Places", "30"],
       ["Apply by", pub.closesAt ? wat(pub.closesAt) : "To be announced"]].flatMap(([a, b]) => [h("dt", {}, a), h("dd", {}, b)]));
 }
 function home() {
@@ -167,7 +170,7 @@ function signInForm(s) {
   const pw = h("input", { id: "pw", type: "password", required: true, minlength: 6, autocomplete: "current-password" });
   return h("div", {},
     h("p", {}, h("button", { type: "button", onclick: act(() => signInWithPopup(auth, new GoogleAuthProvider())) }, "Continue with Google")),
-    h("p", { class: "hint" }, "Or use your email and a password:"),
+        h("p", { class: "hint" }, "Best for Gmail addresses: no confirmation email needed. Otherwise, use your email and a password. We will email you a link to confirm your address, and it may go to spam."),
     h("form", { onsubmit: act(async (ev) => {
       if (ev.submitter?.value === "new") {
         const c = await createUserWithEmailAndPassword(auth, email.value.trim(), pw.value);
@@ -184,7 +187,10 @@ function signInForm(s) {
 }
 function verifyScreen() {
   show(h("div", { class: "card narrow" }, h("h2", {}, "Confirm your email"),
-    h("p", {}, `We sent a link to ${user.email}. Open it, then come back here. Check your spam folder too.`),
+        h("p", {}, `We sent a link to ${user.email}. Open it, then come back here.`),
+    h("p", { class: "note" }, h("strong", {}, "Not in your inbox? Check your spam or junk folder. "), `Look for a message from noreply@${cfg.firebase.authDomain}. If you find it there, mark it as not spam, then open the link.`),
+    /@gmail\.com$/i.test(user.email) && h("p", {}, "You have a Gmail address, so you can skip this: ",
+      h("button", { class: "alt sm", onclick: act(() => signInWithPopup(auth, new GoogleAuthProvider())) }, "Continue with Google")),
     h("div", { class: "row" },
       h("button", { onclick: act(async () => { await user.reload(); user = auth.currentUser; await user.getIdToken(true);
         if (!user.emailVerified) return toast("Not confirmed yet. Open the link in the email first.", true); await route(); }) }, "I have confirmed"),
@@ -242,9 +248,9 @@ function applicationForm(v, manual) {
       field("How did you hear about this workshop?", pick("heard", ["My department or lecturer", "Student association", "University mailing list", "Social media or WhatsApp", "Disability support office", "A friend or past participant", "Other"]))),
     h("div", { class: "card" }, h("h2", {}, "Your studies and motivation"),
       h("p", { class: "hint" }, "Reviewers score this section. Please leave out your name and university."),
-      h("div", { class: "two" }, field("Level", pick("level", ["Final-year undergraduate", "Master's"])),
+      h("div", { class: "two" }, field("Current level", pick("level", LEVELS)),
         field("Field", pick("discipline", ["Physics", "Soil science", "Geology", "Hydrology", "Agricultural engineering", "Environmental science", "Other related field"]))),
-      field("Degree program", inp("programme", 120), "For example, B.Sc. Physics or M.Sc. Soil Physics"),
+            field("Degree program", inp("programme", 120), "For example, B.Sc. Physics or M.Sc. Soil Physics. PhD holders: give your most recent degree."),
       field("Relevant coursework or experience", area("coursework", 1500), "Up to 1,500 characters. MATLAB or HYDRUS experience is not needed."),
       field("Why do you want to attend, and what do you hope to be able to do afterwards?", area("motivation", 2000), "Up to 2,000 characters."),
       field("How will you use or share what you learn?", area("plan", 2000), "Up to 2,000 characters. Say what you would do, where, and with whom.")),
@@ -388,7 +394,7 @@ function funnel() {
     return h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, title), Object.keys(stages).map((s) => h("th", { class: "n" }, s)))),
       h("tbody", {}, vals.map((v) => h("tr", {}, h("td", {}, v), Object.values(stages).map((l) => h("td", { class: "n" }, String(l.filter((a) => key(a) === v).length)))))))); };
   return S.apps.length > 0 && h("div", { class: "card", id: "reach" }, h("h2", {}, "Reach"), h("div", { class: "two reach" },
-    table("Gender", (a) => a.p.gender || "?"), table("University", (a) => a.p.university || "?"), table("Heard through", (a) => a.p.heard || "?"), table("State", (a) => a.p.state || "?")));
+        table("Level", (a) => a.level), table("Gender", (a) => a.p.gender || "?"), table("University", (a) => a.p.university || "?"), table("Heard through", (a) => a.p.heard || "?"), table("State", (a) => a.p.state || "?")));
 }
 async function autoAssign() {
   const people = S.staff.filter((s) => s.reviews !== false).map((s) => s.id);
