@@ -1,7 +1,7 @@
 // Workshop portal settings. The Firebase values are public by design.
 export default {
   firebase: {
-    apiKey: "AIzaSyCF•••••••••••••••••••••••••••••••",
+    apiKey: "AIzaSyCFs8qnXmW1GaxcUP6xi09UYtOudL8zRrs",
     authDomain: "pwf-workshop-portal.firebaseapp.com",
     projectId: "pwf-workshop-portal",
     appId: "1:1059520949431:web:a1b4eaf2692733870ef132"
