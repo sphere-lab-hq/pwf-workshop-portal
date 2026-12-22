@@ -7,4 +7,4 @@ Application, review, decision and course-materials portal for the Physics Withou
 - **Organizers** assign reviewers, compare scores, send decisions, post announcements and upload materials.
 - **Accepted students** download materials and read announcements.
 
-Setup: see [SETUP.md](SETUP.md). No applicant data is stored in this repository. Never commit exported CSV files.
+No applicant data is stored in this repository. 
