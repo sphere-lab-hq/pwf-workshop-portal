@@ -19,6 +19,7 @@ const LEVELS = ["Undergraduate, 100 Level", "Undergraduate, 200 Level", "Undergr
   "Undergraduate, 400 Level (not final year)", "Undergraduate, 400 Level (final year)",
   "Undergraduate, 500 Level (not final year)", "Undergraduate, 500 Level (final year)",
   "Master's student", "PhD student", "PhD holder (Dr.)"];
+const DISAGREE = 20;
 const MIN_FOR_ADJUST = 5; // reviews needed before a reviewer's strictness is estimated
 const MAX_FILE = 25 * 1024 * 1024, CHUNK = 900 * 1024;
 const STATUSES = { "": "Undecided", selected: "Selected", reserve: "Reserve list", declined: "Not selected" };
