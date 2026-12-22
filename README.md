@@ -1,6 +1,6 @@
 # Theory to Modeling III portal
 
-Application, review, decision and course-materials portal for the Theory to Modeling III workshop.
+Application, review, decision and course-materials portal for the Physics Without Frontiers (PWF) Theory to Modeling workshops.
 
 - **Applicants** apply from a phone or computer, edit until the deadline, see their decision, and accept or decline.
 - **Reviewers** (any number) score assigned applications without seeing name, gender or university.
