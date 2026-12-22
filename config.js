@@ -1,14 +1,12 @@
-// Workshop portal settings. The Firebase values are public by design:
-// access is controlled by firestore.rules, not by hiding these.
-// Use a NEW Firebase project, not the attendance project. See SETUP.md.
+// Workshop portal settings. The Firebase values are public by design.
 export default {
   firebase: {
-    apiKey: "PASTE_API_KEY",
-    authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
-    projectId: "PASTE_PROJECT_ID",
-    appId: "PASTE_APP_ID"
+    apiKey: "AIzaSyCF•••••••••••••••••••••••••••••••",
+    authDomain: "pwf-workshop-portal.firebaseapp.com",
+    projectId: "pwf-workshop-portal",
+    appId: "1:1059520949431:web:a1b4eaf2692733870ef132"
   },
-  // Web app URL from mailer/Code.gs (ends in /exec). Blank = portal works, but no emails are sent.
+  // Address of the email script (ends in /exec). Blank = no emails are sent.
   mailerUrl: "",
   contactEmail: "fogunmok@tnstate.edu"
 };
