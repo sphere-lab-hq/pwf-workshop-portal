@@ -19,7 +19,7 @@ const LEVELS = ["Undergraduate, 100 Level", "Undergraduate, 200 Level", "Undergr
   "Undergraduate, 400 Level (not final year)", "Undergraduate, 400 Level (final year)",
   "Undergraduate, 500 Level (not final year)", "Undergraduate, 500 Level (final year)",
   "Master's student", "PhD student", "PhD holder (Dr.)"];
-const DISAGREE = 20;
+const DISAGREE = 20;      // points out of 100 between reviewers that trigger a discussion flag
 const MIN_FOR_ADJUST = 5; // reviews needed before a reviewer's strictness is estimated
 const MAX_FILE = 25 * 1024 * 1024, CHUNK = 900 * 1024;
 const STATUSES = { "": "Undecided", selected: "Selected", reserve: "Reserve list", declined: "Not selected" };
@@ -116,6 +116,9 @@ async function sendAll(messages, onSent) {
   return failed;
 }
 
+import { makeExercises } from "./exercises.js";
+const EX = makeExercises({ h, act, toast, field, select, show, data, D, db, auth, appId: () => appId, me: () => user.email.toLowerCase(), S: () => S, home: () => route(), back: () => staffHome("exercises") });
+
 /* ---------- Start ---------- */
 $("#contact").textContent = cfg.contactEmail; $("#contact").href = "mailto:" + cfg.contactEmail;
 async function route() {
@@ -161,6 +164,18 @@ function home() {
       configured ? signInForm(s) : h("p", { class: "note" }, "Sign-in will appear here once the portal is connected.")),
     h("h2", {}, "Who should apply"),
     h("p", {}, "Students in physics, soil science, geology, hydrology, agricultural engineering, environmental science and related fields. You do not need experience with MATLAB or HYDRUS-1D, access to a research laboratory, or publications. We encourage applications from women, students with disabilities, and students from universities with limited laboratory or computing facilities."),
+    h("h2", {}, "What you will be asked"),
+    h("p", {}, "You can prepare your answers before you sign in."),
+    h("ul", {}, [
+      "About you: full name, university, state, gender (you may prefer not to say), whether you could get similar training at your university, and how you heard about the workshop. Phone is optional. Reviewers do not see this.",
+      "Your current level, field and degree program.",
+      "Relevant coursework or experience (up to 1,500 characters).",
+      "Why do you want to attend, and what do you hope to be able to do afterwards? (up to 2,000 characters)",
+      "How will you use or share what you learn? (up to 2,000 characters)",
+      "Optional: anything we should plan for so you can take part, such as access, travel or accommodation needs. Only the organizers see this, and it does not affect selection.",
+      "Confirmation that you can attend all five days, and that we may use your information to select participants, run the workshop and report anonymous totals."
+    ].map((q) => h("li", {}, q))),
+    h("p", {}, `Applying by email? Send your answers to all of these to ${cfg.contactEmail} before the deadline.`),
     h("h2", {}, "How we select"),
     h("ul", {}, RUBRIC.map((r) => h("li", {}, `${r.label}: ${r.weight}%`))),
     h("p", {}, "At least two reviewers score each application without seeing your name, gender or university. Among similarly qualified applicants, the committee considers gender balance, geographic and institutional representation, and access to comparable training."),
@@ -171,7 +186,7 @@ function signInForm(s) {
   const pw = h("input", { id: "pw", type: "password", required: true, minlength: 6, autocomplete: "current-password" });
   return h("div", {},
     h("p", {}, h("button", { type: "button", onclick: act(() => signInWithPopup(auth, new GoogleAuthProvider())) }, "Continue with Google")),
-        h("p", { class: "hint" }, "Best for Gmail addresses: no confirmation email needed. Otherwise, use your email and a password. We will email you a link to confirm your address, and it may go to spam."),
+    h("p", { class: "hint" }, "Best for Gmail addresses: no confirmation email needed. Otherwise, use your email and a password. We will email you a link to confirm your address, and it may go to spam."),
     h("form", { onsubmit: act(async (ev) => {
       if (ev.submitter?.value === "new") {
         const c = await createUserWithEmailAndPassword(auth, email.value.trim(), pw.value);
@@ -188,7 +203,7 @@ function signInForm(s) {
 }
 function verifyScreen() {
   show(h("div", { class: "card narrow" }, h("h2", {}, "Confirm your email"),
-        h("p", {}, `We sent a link to ${user.email}. Open it, then come back here.`),
+    h("p", {}, `We sent a link to ${user.email}. Open it, then come back here.`),
     h("p", { class: "note" }, h("strong", {}, "Not in your inbox? Check your spam or junk folder. "), `Look for a message from noreply@${cfg.firebase.authDomain}. If you find it there, mark it as not spam, then open the link.`),
     /@gmail\.com$/i.test(user.email) && h("p", {}, "You have a Gmail address, so you can skip this: ",
       h("button", { class: "alt sm", onclick: act(() => signInWithPopup(auth, new GoogleAuthProvider())) }, "Continue with Google")),
@@ -251,7 +266,7 @@ function applicationForm(v, manual) {
       h("p", { class: "hint" }, "Reviewers score this section. Please leave out your name and university."),
       h("div", { class: "two" }, field("Current level", pick("level", LEVELS)),
         field("Field", pick("discipline", ["Physics", "Soil science", "Geology", "Hydrology", "Agricultural engineering", "Environmental science", "Other related field"]))),
-            field("Degree program", inp("programme", 120), "For example, B.Sc. Physics or M.Sc. Soil Physics. PhD holders: give your most recent degree."),
+      field("Degree program", inp("programme", 120), "For example, B.Sc. Physics or M.Sc. Soil Physics. PhD holders: give your most recent degree."),
       field("Relevant coursework or experience", area("coursework", 1500), "Up to 1,500 characters. MATLAB or HYDRUS experience is not needed."),
       field("Why do you want to attend, and what do you hope to be able to do afterwards?", area("motivation", 2000), "Up to 2,000 characters."),
       field("How will you use or share what you learn?", area("plan", 2000), "Up to 2,000 characters. Say what you would do, where, and with whom.")),
@@ -289,6 +304,7 @@ async function participantHome() {
   const [mats, news] = await Promise.all([all("materials"), all("announcements")]);
   show(h("h1", {}, "Your workshop"), facts(),
     h("div", { class: "card" }, h("h2", {}, "Announcements"), newsList(news)),
+    await EX.studentCard(),
     h("div", { class: "card" }, h("h2", {}, "Course materials"), materialList(mats)),
     h("p", {}, h("button", { class: "danger sm", onclick: act(async () => {
       if (!confirm("Give up your place? This cannot be undone.")) return;
@@ -316,7 +332,7 @@ async function download(m) {
 let S = {}; // organizer data, reloaded on each tab
 async function staffHome(tab) {
   const tabs = role === "organizer"
-    ? { applications: ["Applications", tabApplications], mine: ["My reviews", tabMine], decisions: ["Decisions and emails", tabDecisions], news: ["Announcements", tabNews], materials: ["Materials", tabMaterials], team: ["Reviewers", tabTeam], settings: ["Settings", tabSettings] }
+    ? { applications: ["Applications", tabApplications], mine: ["My reviews", tabMine], decisions: ["Decisions and emails", tabDecisions], news: ["Announcements", tabNews], materials: ["Materials", tabMaterials], exercises: ["Exercises", EX.tab], team: ["Reviewers", tabTeam], settings: ["Settings", tabSettings] }
     : { mine: ["My reviews", tabMine], materials: ["Materials", tabMaterials] };
   if (!tabs[tab]) tab = Object.keys(tabs)[0];
   const body = h("div", {}, h("p", {}, "Loading…"));
@@ -395,7 +411,7 @@ function funnel() {
     return h("div", { class: "scroll" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, title), Object.keys(stages).map((s) => h("th", { class: "n" }, s)))),
       h("tbody", {}, vals.map((v) => h("tr", {}, h("td", {}, v), Object.values(stages).map((l) => h("td", { class: "n" }, String(l.filter((a) => key(a) === v).length)))))))); };
   return S.apps.length > 0 && h("div", { class: "card", id: "reach" }, h("h2", {}, "Reach"), h("div", { class: "two reach" },
-        table("Level", (a) => a.level), table("Gender", (a) => a.p.gender || "?"), table("University", (a) => a.p.university || "?"), table("Heard through", (a) => a.p.heard || "?"), table("State", (a) => a.p.state || "?")));
+    table("Level", (a) => a.level), table("Gender", (a) => a.p.gender || "?"), table("University", (a) => a.p.university || "?"), table("Heard through", (a) => a.p.heard || "?"), table("State", (a) => a.p.state || "?")));
 }
 async function autoAssign() {
   const people = S.staff.filter((s) => s.reviews !== false).map((s) => s.id);
@@ -433,6 +449,7 @@ function detail(a) {
         .flatMap(([k, v]) => [h("dt", {}, k), h("dd", { class: "answer" }, v || "–")])),
       h("button", { class: "danger sm", onclick: act(async () => {
         if (!confirm(`Permanently delete ${a.code} and all its data?`)) return;
+        await EX.forget(a.id);
         const b = writeBatch(db);
         if (a.p.email) b.delete(D("links", a.p.email));
         for (const c of ["applications", "applicant_private", "access_needs", "assignments", "decisions", "responses"]) b.delete(D(c, a.id));
